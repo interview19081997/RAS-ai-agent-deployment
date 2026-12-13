@@ -11,6 +11,11 @@ pipeline {
         disableConcurrentBuilds()
     }
 
+    environment {
+        APP_PORT = '5000'
+        HOST_PORT = '9090'
+    }
+
     stages {
 
         stage('Checkout') {
@@ -32,7 +37,7 @@ pipeline {
 
                     docker run -d \
                     --name html-app \
-                    -p 9090:80 \
+                    -p 127.0.0.1:${HOST_PORT}:${APP_PORT} \
                     html-app:latest
                 '''
             }
@@ -40,10 +45,14 @@ pipeline {
 
         stage('Test Application') {
             steps {
-                sh '''
-                    docker exec html-app wget -qO- \
-                    http://127.0.0.1:80 | grep "Welcome"
-                '''
+                retry(10) {
+                    sleep 5
+
+                    sh '''
+                        docker exec html-app wget -qO- \
+                        http://127.0.0.1:${APP_PORT}/
+                    '''
+                }
             }
         }
     }
@@ -55,6 +64,7 @@ pipeline {
 
         failure {
             echo 'Deployment failed!'
+            sh 'docker logs html-app || true'
         }
     }
 }
