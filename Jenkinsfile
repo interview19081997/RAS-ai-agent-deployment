@@ -1,21 +1,47 @@
 pipeline {
-    agent { label 'docker-linux' }
-    options { disableConcurrentBuilds() }
-    environment { COMPOSE_PROJECT_NAME = 'rag-demo' }
+    agent any
+    triggers { pollSCM('* * * * *') }
+    options {
+        skipDefaultCheckout(true)
+        disableConcurrentBuilds()
+    }
     stages {
-        stage('Checkout') { steps { checkout scm } }
-        stage('Build') { steps { sh 'docker compose build rag' } }
-        stage('Unit tests') { steps { sh 'docker compose run --rm --no-deps rag python -m pytest -q' } }
-        stage('Prepare models') { steps { sh '''
-            docker compose up -d --wait ollama
-            docker compose exec -T ollama ollama pull llama3.2:3b
-            docker compose exec -T ollama ollama pull nomic-embed-text
-        ''' } }
-        stage('Ingest and index') { steps { sh 'docker compose run --rm rag python -m app.ingest' } }
-        stage('Deploy') { steps { sh 'docker compose up -d rag' } }
-        stage('Smoke test') { steps { sh '''
-            curl --retry 15 --retry-connrefused --retry-delay 2 -fsS http://localhost:8000/health
-            curl --max-time 300 -fsS -H 'Content-Type: application/json' -d '{"question":"What is a Kubernetes Deployment?"}' http://localhost:8000/ask
-        ''' } }
+        stage('Checkout') {
+            steps { checkout scm }
+        }
+        stage('Validate') {
+            steps {
+                sh 'test -s index.html && test -s style.css && test -s app.js && test -s Dockerfile'
+            }
+        }
+        stage('Build Docker Image') {
+            steps { sh 'docker build -t mini-jira:latest .' }
+        }
+        stage('Deploy Application') {
+            steps {
+                sh '''
+                    docker rm -f mini-jira || true
+                    docker run -d --name mini-jira -p 127.0.0.1:9090:80 mini-jira:latest
+                '''
+            }
+        }
+        stage('Test Application') {
+            steps {
+                retry(10) {
+                    sleep 2
+                    sh '''
+                        docker exec mini-jira wget -qO- http://127.0.0.1/ > smoke.html
+                        grep -q 'Mini Jira' smoke.html
+                        docker exec mini-jira wget -qO /dev/null http://127.0.0.1/app.js
+                        docker exec mini-jira wget -qO /dev/null http://127.0.0.1/style.css
+                    '''
+                }
+            }
+        }
+    }
+    post {
+        success { echo 'Mini Jira deployed successfully on localhost:9090' }
+        failure { sh 'docker logs --tail 100 mini-jira || true' }
+        always { sh 'rm -f smoke.html' }
     }
 }

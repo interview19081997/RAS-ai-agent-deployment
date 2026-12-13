@@ -1,1 +1,0 @@
-Amazon EC2 provides virtual machines. Amazon S3 stores objects. Amazon EKS is a managed Kubernetes service. IAM controls access to AWS resources.

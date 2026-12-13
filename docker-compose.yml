@@ -1,27 +1,7 @@
 services:
-  ollama:
-    image: ollama/ollama:latest
-    volumes:
-      - models:/root/.ollama
-    healthcheck:
-      test: ["CMD", "ollama", "list"]
-      interval: 5s
-      timeout: 5s
-      retries: 30
-  rag:
+  jira:
     build: .
-    environment:
-      OLLAMA_BASE_URL: http://ollama:11434
-      LLM_MODEL: ${LLM_MODEL:-llama3.2:3b}
-      EMBED_MODEL: ${EMBED_MODEL:-nomic-embed-text}
-      INDEX_DIR: /index
-    volumes:
-      - index:/index
+    image: mini-jira:latest
+    container_name: mini-jira-local
     ports:
-      - "127.0.0.1:8000:8000"
-    depends_on:
-      ollama:
-        condition: service_healthy
-volumes:
-  models:
-  index:
+      - "127.0.0.1:9091:80"

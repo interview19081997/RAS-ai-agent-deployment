@@ -1,1 +1,0 @@
-Terraform is an infrastructure as code tool. Terraform plan previews changes. Terraform apply executes approved changes. Remote state can support team collaboration.

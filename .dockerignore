@@ -1,6 +1,5 @@
 .git
-.env
-index
-.venv
-__pycache__
-.pytest_cache
+README.md
+Jenkinsfile
+docker-compose.yml
+smoke.html

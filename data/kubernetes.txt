@@ -1,1 +1,0 @@
-A Kubernetes Deployment manages replicas of application pods and supports rolling updates. A Service provides stable network access to pods. Readiness probes determine whether a pod can receive traffic.

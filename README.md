@@ -1,17 +1,22 @@
-# DevOps RAG CI/CD demo
-Prerequisites: Git, Docker with Compose v2, internet for initial images/models, preferably 16 GB RAM and 15 GB free disk. Python is installed inside the image. No API key required.
+# Mini Jira — Jenkins and Docker practice
+A static Kanban board with browser-local ticket storage. No server database, login, or shared tickets.
 
-Run from repository root:
+## Requirements
+Windows, Docker Desktop in Linux container mode, Git, and Jenkins with Git and Pipeline plugins, a Linux shell, Docker CLI and Docker daemon access. Verify with `docker exec jenkins docker version` (adjust container name if needed).
 
-```sh
-docker compose build rag
-docker compose run --rm --no-deps rag python -m pytest -q
-docker compose up -d --wait ollama
-docker compose exec -T ollama ollama pull llama3.2:3b
-docker compose exec -T ollama ollama pull nomic-embed-text
-docker compose run --rm rag python -m app.ingest
-docker compose up -d rag
+## Local test (Git Bash or PowerShell)
+Run `docker compose up -d --build` from this folder. Open http://localhost:9091. Create a ticket, change its status, refresh and delete it. Stop with `docker compose down`.
+
+## GitHub
+Create a new empty repository named mini-jira-app. In this folder run:
 ```
-Open http://localhost:8000/docs and try POST /ask with {"question":"What is a Kubernetes Deployment?"}.
+git init -b main
+git add .
+git commit -m "Initial Mini Jira application"
+git remote add origin https://github.com/YOUR_USERNAME/mini-jira-app.git
+git push -u origin main
+```
+## Jenkins
+Create a Pipeline job named Mini-Jira-Pipeline. Select Pipeline script from SCM, Git, your new repository URL, branch */main, script path Jenkinsfile. Add credentials if private. Save and Build Now once. Poll SCM is registered by the first run. Open http://localhost:9090 after success. If the old html-app container occupies 9090, stop it first (`docker stop html-app`) or change the Jenkins host port.
 
-Jenkins: create a Pipeline from SCM pointing to your Git repository and Jenkinsfile. Use a Linux agent labeled docker-linux with Docker daemon access, Compose v2, Git and curl. The agent must run on the deployment host (not an isolated container for localhost smoke tests). Docker access is privileged; use a dedicated trusted lab agent. Use default model names for Jenkins. Do not run the manual deployment and Jenkins deployment simultaneously on port 8000. Stop manual deployment with docker compose down first. Jenkins rebuilds the image, tests, pulls models, indexes documents, deploys and checks endpoints. Add/edit data/*.txt and rerun to refresh the index. Index updates are in-place; this demo is not atomic or production-ready. /health checks API liveness only. No registry, authentication, TLS, rollback or automated answer-quality evaluation is included. Stop with docker compose down (or docker compose -p rag-demo down for Jenkins). Volumes persist unless explicitly removed. The Ollama image uses a floating tag; pin a verified version for reproducibility. Dependencies and runtime have not been integration-tested here.
+Change a heading in index.html, commit and push; wait for automatic SCM trigger. The smoke test checks HTTP responses and a page marker, not browser interactions. Tickets are stored per browser origin; localhost:9090 and localhost:9091 have separate storage. Redeployment briefly interrupts service. Docker socket access is privileged; use only trusted repositories in this local lab. This is not Atlassian Jira or a production system.
