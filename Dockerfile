@@ -1,32 +1,9 @@
-
-# Step 1: Build Frontend
-FROM node:22-alpine AS frontend-build
-
-WORKDIR /app/frontend
-
-COPY frontend/package*.json ./
-
-RUN npm install
-
-COPY frontend/ ./
-
-RUN npm run build
-
-
-# Step 2: Build Backend
-FROM node:22-alpine
-
+FROM python:3.11-slim
 WORKDIR /app
-
-COPY backend/package*.json ./backend/
-
-RUN cd backend && npm install --omit=dev
-
-COPY backend/ ./backend/
-
-# Copy compiled frontend
-COPY --from=frontend-build /app/frontend/dist ./frontend/dist
-
-EXPOSE 5001
-
-CMD ["node", "backend/src/index.js"]
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY app app
+COPY data data
+COPY tests tests
+EXPOSE 8000
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
