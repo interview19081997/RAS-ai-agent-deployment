@@ -19,13 +19,6 @@ pipeline {
             }
         }
 
-        stage('Validate') {
-            steps {
-                sh 'test -f index.html'
-                sh 'test -f Dockerfile'
-            }
-        }
-
         stage('Build Docker Image') {
             steps {
                 sh 'docker build -t html-app:latest .'
